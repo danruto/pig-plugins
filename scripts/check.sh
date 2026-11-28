@@ -33,7 +33,7 @@ elif [[ $profile != ts-lint-baseline ]]; then
     sdk=$(pig reload --sdk-path)
   fi
   cp "$status_dir/go.mod" "$modfile"
-  go mod edit -replace="github.com/MichaelKinsy/PiG/extensions/sdk=$sdk" -replace="github.com/danruto/pig-plugins/extensions/pig-status/nativeusage=$native_dir" "$modfile"
+  go mod edit -replace="github.com/MichaelKinsy/PiG/extensions/sdk=$sdk" "$modfile"
   cp "$native_dir/go.mod" "$native_modfile"
   go mod edit -replace="github.com/MichaelKinsy/PiG/extensions/sdk=$sdk" -replace="github.com/danruto/pig-plugins/extensions/pig-status=$status_dir" "$native_modfile"
   mkdir -p "$tmp/lint"

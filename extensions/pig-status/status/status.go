@@ -309,32 +309,8 @@ func render(in renderInput) []string {
 	if !qualified {
 		modelID, provider = in.model, ""
 	}
-	tokens, cost, quota := "", "", ""
-	if summary := in.state.summary; summary != nil {
-		tokens = fmt.Sprintf("↑%s ↓%s", count(summary.Input+summary.CacheRead+summary.CacheWrite), count(summary.Output))
-		cost = fmt.Sprintf("$%.3f", summary.Cost)
-		if summary.Subscription {
-			cost = "plan"
-		}
-		windows := []string{}
-		for _, window := range liveWindows(summary, in.now) {
-			if window.UsedPercent == nil || math.IsNaN(*window.UsedPercent) || math.IsInf(*window.UsedPercent, 0) {
-				continue
-			}
-			remaining := math.Max(0, math.Min(100, math.Round(100-*window.UsedPercent)))
-			windows = append(windows, fmt.Sprintf("%s %.0f%%", clean(window.Label), remaining))
-		}
-		if len(windows) > 0 {
-			quota = "left " + strings.Join(windows, " ")
-		}
-	} else {
-		tokens = clean(in.statuses["subscription-usage"])
-	}
-	if provider == "claude-bridge" {
-		if status := clean(in.statuses["claude-usage"]); status != "" {
-			quota = "used " + status
-		}
-	}
+	tokens, cost := footerTokens(in.state.summary, in.statuses)
+	quota := footerQuota(in.state.summary, in.now, provider, in.statuses)
 	thinking := ""
 	if in.state.thinking != "" && in.state.thinking != "none" && in.state.thinking != "off" {
 		thinking = clean(in.state.thinking)
@@ -358,17 +334,65 @@ func render(in renderInput) []string {
 		{cost, 5},
 		{clean(provider), 10},
 	}
-	keys := make([]string, 0, len(in.statuses))
-	for key := range in.statuses {
+	right = appendStatuses(right, in.theme, in.statuses)
+	return []string{fit(in.width, left, right)}
+}
+
+func appendStatuses(segments []footerSegment, theme sdk.UITheme, statuses map[string]string) []footerSegment {
+	keys := make([]string, 0, len(statuses))
+	for key := range statuses {
 		if key != "subscription-usage" && key != "usage" && key != "claude-usage" {
 			keys = append(keys, key)
 		}
 	}
 	slices.Sort(keys)
 	for _, key := range keys {
-		right = append(right, footerSegment{in.theme.Fg("muted", clean(in.statuses[key])), 11})
+		segments = append(segments, footerSegment{theme.Fg("muted", clean(statuses[key])), 11})
 	}
-	return []string{fit(in.width, left, right)}
+	return segments
+}
+
+func footerTokens(summary *usageSummary, statuses map[string]string) (string, string) {
+	if summary == nil {
+		return clean(statuses["subscription-usage"]), ""
+	}
+	tokens := fmt.Sprintf("↑%s ↓%s", count(summary.Input+summary.CacheRead+summary.CacheWrite), count(summary.Output))
+	if summary.Subscription {
+		return tokens, "plan"
+	}
+	return tokens, fmt.Sprintf("$%.3f", summary.Cost)
+}
+
+func footerQuota(summary *usageSummary, now time.Time, provider string, statuses map[string]string) string {
+	if provider == "claude-bridge" {
+		if status := clean(statuses["claude-usage"]); status != "" {
+			return "used " + status
+		}
+	}
+	if summary != nil {
+		if quota := formattedWindows(summary, now); quota != "" {
+			return quota
+		}
+	}
+	if provider != "claude-bridge" {
+		return clean(statuses["usage"])
+	}
+	return ""
+}
+
+func formattedWindows(summary *usageSummary, now time.Time) string {
+	var windows []string
+	for _, window := range liveWindows(summary, now) {
+		if window.UsedPercent == nil || math.IsNaN(*window.UsedPercent) || math.IsInf(*window.UsedPercent, 0) {
+			continue
+		}
+		remaining := math.Max(0, math.Min(100, math.Round(100-*window.UsedPercent)))
+		windows = append(windows, fmt.Sprintf("%s %.0f%%", clean(window.Label), remaining))
+	}
+	if len(windows) == 0 {
+		return ""
+	}
+	return "left " + strings.Join(windows, " ")
 }
 
 func liveWindows(summary *usageSummary, now time.Time) []quotaWindow {

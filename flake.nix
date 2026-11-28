@@ -40,11 +40,7 @@
             url = "https://github.com/MichaelKinsy/PiG/archive/refs/tags/v0.7.0.tar.gz";
             hash = "sha256-hMHErCIZscyYx7pNhKXvS+DCA65SZzh9xB+B/dw1L0Q=";
           };
-          compactionSource = pkgs.fetchurl {
-            url = "https://github.com/algal/pi-openai-server-compaction/archive/8a3de2f3b0c178fdd6f73f2f94172dfc3943e466.tar.gz";
-            hash = "sha512-IBOV38685kVaYyHgx8ZRrDL3p9PSovn8u3krabkVA8kdgE3ypmo5aDt9Y06X08N6tFJF5rr3n3WzgkroVCMY+Q==";
-          };
-          status = pkgs.stdenv.mkDerivation {
+          status = pkgs.buildNpmPackage {
             pname = "pig-status";
             version = "0.3.1";
             src = pkgs.lib.cleanSourceWith {
@@ -52,7 +48,9 @@
               filter = path: type: !(builtins.elem (baseNameOf path) [ ".git" ".pb" "node_modules" ".direnv" "result" ])
                 && path != (toString ./. + "/compaction/generated");
             };
-            nativeBuildInputs = [ pkgs.go pkgs.nodejs pkgs.python3 pkgs.removeReferencesTo ];
+            npmDepsHash = "sha256-z9bsQCnX2vpBw7NYXEiuDvKuWQoKgZvgBLuaQLdR8Ww=";
+            npmFlags = [ "--legacy-peer-deps" "--ignore-scripts" ];
+            nativeBuildInputs = [ pkgs.go pkgs.python3 pkgs.removeReferencesTo ];
             env = {
               CGO_ENABLED = "0";
               GOTOOLCHAIN = "local";
@@ -61,9 +59,7 @@
             };
             buildPhase = ''
               runHook preBuild
-              mkdir -p node_modules/pi-openai-server-compaction
-              tar -xzf ${compactionSource} --strip-components=1 -C node_modules/pi-openai-server-compaction
-              node scripts/prepare-compaction.mjs
+              npm run prepare:compaction
               export GOCACHE="$TMPDIR/go-cache"
               export GOMAXPROCS="$NIX_BUILD_CORES"
               export GOFLAGS="-p=$NIX_BUILD_CORES"
@@ -87,10 +83,12 @@
             '';
             installPhase = ''
               runHook preInstall
+              npm prune --omit=dev
               mkdir -p "$out/bin" "$out/extensions" "$out/compaction"
               install -m755 "$TMPDIR/pig-status" "$out/bin/pig-status"
               remove-references-to -t ${sdkSource} "$out/bin/pig-status"
-              cp extensions/pig-openai-server-compaction.ts "$out/extensions/"
+              cp extensions/pig-status-usage.ts extensions/pig-openai-server-compaction.ts "$out/extensions/"
+              cp -r node_modules "$out/"
               cp compaction/payload.ts "$out/compaction/"
               cp -r compaction/generated "$out/compaction/"
               cp LICENSE THIRD_PARTY_NOTICES.md "$out/"

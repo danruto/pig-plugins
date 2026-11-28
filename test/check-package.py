@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assert the layout of a built pig-status package: manifest, native footer, no Node runtime, no pinned SDK source path, payload."""
+"""Check a built package's native footer, runtime usage dependencies and compaction payload."""
 
 import json
 import os
@@ -9,7 +9,14 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-PACKAGED_EXTENSIONS = ["bin/pig-status", "extensions/pig-openai-server-compaction.ts"]
+PACKAGED_EXTENSIONS = ["bin/pig-status", "extensions/pig-status-usage.ts", "extensions/pig-openai-server-compaction.ts"]
+RUNTIME_DEPENDENCIES = {
+    "@narumitw/pi-usage": "0.68.3",
+    "@narumitw/pi-tui-kit": "0.67.0",
+    "diff": "9.0.0",
+    "grok-mermaid": "0.2.3",
+    "highlight.js": "11.12.0",
+}
 REQUIRED_FILES = [
     "compaction/generated/index.ts",
     "compaction/generated/LICENSE.md",
@@ -69,8 +76,13 @@ def binary_problems(package: Path, manifest: dict[str, object]) -> list[str]:
 
 
 def node_modules_problems(package: Path, manifest: dict[str, object]) -> list[str]:
-    shipped = sorted(str(path.relative_to(package)) for path in package.rglob("node_modules") if path.is_dir())
-    return [f"package ships node_modules: {shipped}"] if shipped else []
+    modules = package / "node_modules"
+    manifests = sorted([*modules.glob("*/package.json"), *modules.glob("@*/*/package.json")])
+    shipped = {
+        str(path.parent.relative_to(modules)): json.loads(path.read_text(encoding="utf-8")).get("version")
+        for path in manifests
+    }
+    return [] if shipped == RUNTIME_DEPENDENCIES else [f"runtime packages: {shipped}, expected {RUNTIME_DEPENDENCIES}"]
 
 
 def references(path: Path, pattern: re.Pattern[bytes]) -> bool:
@@ -110,7 +122,7 @@ CHECKS: list[tuple[str, Check]] = [
     ("manifest keyword", keywords_problems),
     ("extension membership", membership_problems),
     ("footer binary", binary_problems),
-    ("no node_modules", node_modules_problems),
+    ("only pinned runtime npm packages", node_modules_problems),
     ("no nodejs runtime reference", closure_problems),
     ("no sdk source reference", sdk_source_problems),
     ("compaction payload", payload_problems),

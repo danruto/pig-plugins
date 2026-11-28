@@ -140,6 +140,19 @@ func TestClaudeUsageIsPrioritizedWithoutParsingOrDuplicatingBridgeText(t *testin
 	}
 }
 
+func TestUsageStatusIsShownOnceWithoutRelabellingBackendPercentages(t *testing.T) {
+	now := time.Now()
+	in := renderInput{width: 80, state: snapshot{started: now}, model: "openai-codex/fixture", cwd: "/example", now: now,
+		statuses: map[string]string{"usage": "\x1b[32mcodex 23% ↻ 1h\x1b[0m"}}
+	if line := render(in)[0]; strings.Count(line, "codex 23% ↻ 1h") != 1 || strings.Contains(line, "left ") {
+		t.Fatalf("backend usage was omitted, duplicated or relabelled: %q", line)
+	}
+	in.statuses["usage"] = ""
+	if line := render(in)[0]; strings.Contains(line, "23%") {
+		t.Fatalf("cleared backend usage is still visible: %q", line)
+	}
+}
+
 func TestSubscriptionIncludesCacheTokensWithoutPretendingToKnowBilledCost(t *testing.T) {
 	now := time.Now()
 	state := fixture(now)

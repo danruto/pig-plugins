@@ -14,7 +14,7 @@ npm run prepare:compaction
 pig install .
 ```
 
-Status collects usage natively in Go and registers its own `/usage` and `/fast` commands, with the provider adapters, billing-target selection and Codex reset flow. Do not also install `@narumitw/pi-usage` as a separate PiG extension: it would register duplicate commands and collection. The package keeps it as a pinned development dependency only, for the source-reference scripts. Claude quota stays opaque text labelled `used`.
+The pinned TypeScript collector owns `/usage`, `/fast`, provider billing-target selection and Codex resets. Do not also install `@narumitw/pi-usage` as a separate extension: it would register duplicate commands and collection. The Go footer displays the collector’s status. Claude quota stays opaque text labelled `used`.
 
 For Claude quota, use the tested bridge v0.2.0 commit:
 
@@ -39,14 +39,14 @@ Offline synthetic checks cover payload preservation, native-provider retention a
 - One row, with project/Git/quota/session on the left and context/model/thinking/tokens/cost/statuses on the right.
 - Low-priority fields disappear on narrow terminals; quota is truncated rather than silently dropped.
 - Input totals include cache reads and writes. Claude subscription sessions show `plan`, not misleading zero-dollar billing.
-- Other providers' normalized percentages are labelled `left`.
+- Other providers display the collector’s status as supplied, including its percentage and reset settings.
 - Claude's own native status is displayed unchanged with a `used` prefix. It includes reset times and per-model windows when available. No parsing of its display text is needed.
 - Missing quota stays unknown. A valid Claude `/usage` reply can contain `rate_limits: null`; the bridge falls back to rate-limit events during normal turns.
 - The renderer performs no network requests, credential reads or history scans.
 
-The collector uses the backend's versioned `usage:query:v1` / `usage:changed:v1` contract. It rejects late responses after session/model changes and clears quota when its cache entry or window expires.
+The footer reads the collector’s existing status through PiG. It does not make a second usage query.
 
-This is a Go-only PiG package. The [native usage port plan](docs/designs/native-usage.md) preserves the provider adapters, settings and commands in the native Go collector, which the package now selects; the TypeScript collector is removed. Nix packaging is a native Go build with no Node runtime requirement. The port translates the pinned open-source modules directly, with focused native tests and representative output comparisons rather than exhaustive branch capture. The native transport and balance adapters are part of the selected native collector.
+The [native usage port](docs/designs/native-usage.md) remains staged. The package uses TypeScript for collection because the Go host bridge cannot verify OAuth account identity for Codex usage.
 
 ## Review design docs
 
@@ -90,7 +90,7 @@ nix build "path:$PWD#pig-status"
 pig install ./result --validate-only --json
 ```
 
-The build compiles the Go footer natively and prepares the pinned compactor hooks from their fetched tarball; Node is a build-time input only. The output holds `bin/pig-status`, the compactor extension, `compaction/payload.ts`, `compaction/generated/`, the licence, the notices, and a `package.json` naming `bin/pig-status`. It ships no `node_modules` and no Node runtime in its closure, and the footer binary carries no pinned SDK source path; PiG's own closure supplies the Node runtime the compactor runs on.
+The build compiles `bin/pig-status`, prepares the pinned compactor hooks and ships the two TypeScript extensions with only the pinned production npm dependencies. PiG supplies the Node runtime for the collector and compactor. The package does not bundle a Node runtime, and the footer binary carries no pinned SDK source path.
 
 Qualify the built output inside the flake devShell:
 

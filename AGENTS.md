@@ -2,8 +2,8 @@
 
 Owned PiG plugins live here. This package targets PiG only; do not add Pi adapters or Pi-only tests. Personal configuration and host deployment selection belong in the consuming dotfiles repository.
 
-- `extensions/pig-status/` is the native Go footer and the selected usage collector; `extensions/pig-status/nativeusage/` is its conventional factory.
-- Go-only status is the packaging reality: the Nix output carries the native Go footer, needs no Node runtime and ships no `node_modules`; PiG supplies the Node runtime the compactor runs on. Read `docs/designs/native-usage.md` before changing the collector; retain its provider/account features and commands, and keep the scoped functional and safety checks passing. Exact upstream API, parser and message parity is not required.
+- `extensions/pig-status/` is the native Go footer. `extensions/pig-status-usage.ts` selects the pinned TypeScript collector and owns `/usage` and `/fast`; do not register them in the footer too.
+- The Nix output carries the native footer and pinned runtime usage dependencies. PiG supplies the Node runtime for the collector and compactor. `extensions/pig-status/nativeusage/` remains staged until the host can verify OAuth account identity from Go. Read `docs/designs/native-usage.md` before changing either collector; retain provider/account features and commands, and keep the scoped functional and safety checks passing.
 - `probes/` contains compatibility experiments, not installed extensions.
 - Port usage directly from the pinned open-source backend, module by module. Reuse useful fixtures and compare representative outputs; exhaustive branch capture and the historical pending ledger are not implementation or cutover gates. Keep `npm run test:usage-baseline` optional.
 

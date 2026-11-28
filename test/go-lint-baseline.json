@@ -881,17 +881,7 @@
   },
   {
     "file": "extensions/pig-status/status/status.go",
-    "linter": "cyclop",
-    "text": "calculated cyclomatic complexity for function render is 21, max is 10"
-  },
-  {
-    "file": "extensions/pig-status/status/status.go",
     "linter": "funlen",
     "text": "Function 'fit' has too many statements (39 > 30)"
-  },
-  {
-    "file": "extensions/pig-status/status/status.go",
-    "linter": "funlen",
-    "text": "Function 'render' has too many statements (38 > 30)"
   }
 ]

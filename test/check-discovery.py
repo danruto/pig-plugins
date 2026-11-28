@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package-membership checks for the native usage cutover, for a source checkout or a prebuilt package."""
+"""Package-membership checks for a source checkout or a prebuilt package."""
 
 import json
 import os
@@ -13,8 +13,9 @@ from typing import Any
 project = Path(__file__).resolve().parent.parent
 package = Path(os.environ.get("PIG_STATUS_PACKAGE", project)).resolve()
 
-SOURCE_EXTENSIONS = ["extensions/pig-status", "extensions/pig-openai-server-compaction.ts"]
-PREBUILT_EXTENSIONS = ["bin/pig-status", "extensions/pig-openai-server-compaction.ts"]
+NODE_EXTENSIONS = ["extensions/pig-status-usage.ts", "extensions/pig-openai-server-compaction.ts"]
+SOURCE_EXTENSIONS = ["extensions/pig-status", *NODE_EXTENSIONS]
+PREBUILT_EXTENSIONS = ["bin/pig-status", *NODE_EXTENSIONS]
 OWNED_COMMANDS = {"fast", "usage"}
 
 
@@ -81,17 +82,13 @@ def check_metadata() -> None:
     extensions = declared_extensions(manifest)
     source_checkout = extensions == SOURCE_EXTENSIONS
 
-    assert "@narumitw/pi-usage" not in manifest.get("dependencies", {}), manifest.get("dependencies", {})
+    assert manifest["dependencies"]["@narumitw/pi-usage"] == "0.68.3", manifest["dependencies"]
     listed = extensions + (manifest.get("files", []) if source_checkout else [])
     missing = [entry for entry in listed if not (package / entry).exists()]
 
     assert not missing, f"package.json names missing paths: {missing}"
-    if source_checkout:
-        assert manifest["devDependencies"]["@narumitw/pi-usage"] == "0.68.3", manifest["devDependencies"]
-        assert manifest["overrides"]["@narumitw/pi-tui-kit"] == "0.67.0", manifest["overrides"]
-        print("Package metadata: source checkout, no runtime usage dependency, two packaged extensions")
-    else:
-        print("Package metadata: prebuilt package, two packaged extensions, every listed path present")
+    assert manifest["overrides"]["@narumitw/pi-tui-kit"] == "0.67.0", manifest["overrides"]
+    print("Package metadata: three packaged extensions and pinned usage dependencies")
 
 
 def check_discovery() -> None:
@@ -116,7 +113,7 @@ def check_discovery() -> None:
         assert len(footers) == 1, footers
         assert footers[0]["enabled"] is True, footers[0]
         assert Path(footers[0]["path"]).resolve() == (package / extensions[0]).resolve(), footers[0]["path"]
-        print(f"Discovery: one enabled pig-status extension from {extensions[0]}, no pig-status-usage collector")
+        print(f"Discovery: one enabled pig-status footer from {extensions[0]} and one TypeScript collector")
 
 
 def check_registration() -> None:
@@ -153,12 +150,13 @@ def check_registration() -> None:
 
         assert names.count("usage") == 1, names
         assert names.count("fast") == 1, names
-        assert {extension_name(command["sourceInfo"]["path"]) for command in owned} == {"pig-status"}, owned
-        assert not [command for command in owned if Path(command["sourceInfo"]["path"]).suffix], owned
+        assert {Path(command["sourceInfo"]["path"]).resolve() for command in owned} == {
+            (package / "extensions/pig-status-usage.ts").resolve(),
+        }, owned
         assert sorted(Path(path).resolve() for path in responses["extensions"]["data"]["paths"]) == sorted(
             (package / entry).resolve() for entry in extensions
         ), responses["extensions"]["data"]["paths"]
-        print("Registration: usage and fast registered once each, both from the pig-status extension")
+        print("Registration: usage and fast registered once each, both from the TypeScript collector")
 
 
 def main() -> None:
