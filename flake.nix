@@ -29,7 +29,7 @@
         let pkgs = import nixpkgs { inherit system; };
         in {
           default = pkgs.mkShell {
-            packages = [ pkgs.go pkgs.nodejs pkgs.python3 (golangciLint pkgs) ];
+            packages = [ pkgs.go pkgs.nodejs pkgs.python3 (golangciLint pkgs) ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.strace ];
           };
         });
 
