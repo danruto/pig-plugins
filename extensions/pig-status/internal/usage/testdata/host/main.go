@@ -172,7 +172,7 @@ func main() {
 	ext := sdk.New("consumer")
 	ext.RegisterCommand("na-query", sdk.CommandOptions{Description: "Disposable production auth query", Handler: func(ctx sdk.Context, args string) error { return query(ctx, args, usage.Client{Transport: transport}) }})
 	ext.RegisterCommand("na-model", sdk.CommandOptions{Description: "Disposable selected model", Handler: func(ctx sdk.Context, args string) error {
-		ok, err := ctx.SetModel(args)
+		ok, err := ctx.SetModelNamed(args)
 		if err != nil || !ok {
 			return fmt.Errorf("fixture model change failed")
 		}

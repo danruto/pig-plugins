@@ -209,7 +209,7 @@ func updateOwner(call sdk.Context, args string) error {
 		return err
 	}
 	if input.Select {
-		ok, err := call.SetModel(input.Provider + "/fixture")
+		ok, err := call.SetModelNamed(input.Provider + "/fixture")
 		if err != nil || !ok {
 			return errors.New("fixture owner selection failed")
 		}

@@ -26,8 +26,8 @@ import tempfile
 import time
 from typing import Any, NotRequired, Protocol, TypedDict
 
-HOST_SHA256 = "d21d884ef0cab28224bf3eccfa302c8d70e430bc35d71a9a049f9eb1a612587b"
-SDK_SHA256 = "32342e9e495ac9016e110b1c8d043f8c0a5b59e6bd8a7f084515cd6a25cbf70b"
+HOST_SHA256 = "a2c255f5002467ec66fc85a75b092e206f86e535311ef104e6853457c537dd18"
+SDK_SHA256 = "009eebb274e947602c33f5ca1a6e30be6e02bac0f8b65647b7e50b028b0807e0"
 SDK_MODULE = "github.com/MichaelKinsy/PiG/extensions/sdk"
 STATUS_MODULE = "github.com/danruto/pig-plugins/extensions/pig-status"
 

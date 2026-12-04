@@ -156,7 +156,7 @@ func registerControls(ext *sdk.Extension, runtime *native.Runtime, held <-chan s
 		if args != "deepseek/fixture" && args != "openrouter/fixture" {
 			return errors.New("fixture model rejected")
 		}
-		ok, err := call.SetModel(args)
+		ok, err := call.SetModelNamed(args)
 		if err != nil || !ok {
 			return errors.New("fixture model change failed")
 		}
@@ -172,7 +172,7 @@ func registerControls(ext *sdk.Extension, runtime *native.Runtime, held <-chan s
 		if err := os.WriteFile(filepath.Join(os.Getenv("PIG_FIXTURE_ROOT"), "hold"), nil, 0600); err != nil {
 			return errors.New("fixture hold unavailable")
 		}
-		ok, err := call.SetModel("openrouter/fixture")
+		ok, err := call.SetModelNamed("openrouter/fixture")
 		if err != nil || !ok {
 			return errors.New("fixture close model change failed")
 		}

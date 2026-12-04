@@ -18,10 +18,10 @@ nix develop "path:$PWD" -c env \
   GOMAXPROCS=2 GOFLAGS=-p=2 npm run test:native-usage-host
 ```
 
-The launcher accepts only PiG `0.7.0+1.5.0` with host SHA256
-`d21d884ef0cab28224bf3eccfa302c8d70e430bc35d71a9a049f9eb1a612587b`
+The launcher accepts only PiG `0.9.0` (`pig --version` prints `1.7.0`) with host SHA256
+`a2c255f5002467ec66fc85a75b092e206f86e535311ef104e6853457c537dd18`
 and SDK tree SHA256
-`32342e9e495ac9016e110b1c8d043f8c0a5b59e6bd8a7f084515cd6a25cbf70b`.
+`009eebb274e947602c33f5ca1a6e30be6e02bac0f8b65647b7e50b028b0807e0`.
 The SDK digest hashes sorted relative POSIX file names, NUL, file bytes, NUL;
 symlinks are rejected. The two pins identify one host executable and the SDK tree
 that host stages for `pig reload --sdk-path`. The isolated host stages a fresh
