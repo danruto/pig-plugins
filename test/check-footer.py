@@ -44,9 +44,9 @@ with tempfile.TemporaryDirectory(prefix="pig-status-tui-") as tmp:
                     raise
                 return b""
 
-        def await_footer() -> None:
+        def await_footer(timeout: float) -> None:
             phase = bytearray()
-            deadline = time.monotonic() + 45
+            deadline = time.monotonic() + timeout
             while time.monotonic() < deadline:
                 chunk = read_terminal(0.1)
                 if chunk == b"":
@@ -71,10 +71,11 @@ with tempfile.TemporaryDirectory(prefix="pig-status-tui-") as tmp:
                     captured.extend(chunk)
             raise AssertionError("Native footer did not shut down:\n" + captured.decode(errors="replace"))
 
-        await_footer()
+        # The first footer waits for PiG to build the extensions with an empty Go cache.
+        await_footer(180)
         fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 80, 0, 0))
         os.kill(process.pid, signal.SIGWINCH)
-        await_footer()
+        await_footer(45)
         os.write(master, b"\x04")
         await_shutdown()
         output = captured.decode(errors="replace")

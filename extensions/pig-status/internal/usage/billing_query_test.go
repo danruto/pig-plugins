@@ -631,12 +631,13 @@ func billingDeadlineScenario(tb testing.TB, surface, phase string) {
 		<-r.Context().Done()
 	})
 	auth := billingAuth(billingProvider(surface))
-	wantRequests := int32(1)
+	// The response deadline must outlast a local TLS handshake under -race, or the request never reaches the handler.
+	wantRequests, timeout := int32(1), 500*time.Millisecond
 	if phase == "authentication" {
-		wantRequests = 0
+		wantRequests, timeout = 0, 50*time.Millisecond
 		auth.Revalidate = func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
 	}
-	result := billingCall(tb, client, tb.Context(), surface, auth, 50*time.Millisecond)
+	result := billingCall(tb, client, tb.Context(), surface, auth, timeout)
 	requireBillingRefusal(tb, result)
 	requireDeadline(tb, result.err)
 	requireRequestCount(tb, requests.Load(), wantRequests)

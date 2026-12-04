@@ -479,9 +479,10 @@ func regionalDeadline(t testing.TB, f regionalQueryFixture, phase string) {
 	})
 	auth := regionalAuth(f)
 	var deadlines []time.Time
-	wantRequests := int32(1)
+	// The response deadline must outlast a local TLS handshake under -race, or the request never reaches the handler.
+	wantRequests, timeout := int32(1), 500*time.Millisecond
 	if phase == "authentication" {
-		wantRequests = 0
+		wantRequests, timeout = 0, 70*time.Millisecond
 	}
 	if phase == "optional" {
 		wantRequests = 2
@@ -500,7 +501,7 @@ func regionalDeadline(t testing.TB, f regionalQueryFixture, phase string) {
 		deadlines = append(deadlines, deadline)
 		return transport.RoundTrip(r)
 	})
-	report, err := client.Query(t.Context(), f.Provider, auth, 70*time.Millisecond)
+	report, err := client.Query(t.Context(), f.Provider, auth, timeout)
 	requireQueryRefused(t, report, err)
 	requireDeadline(t, err)
 	if phase != "authentication" {

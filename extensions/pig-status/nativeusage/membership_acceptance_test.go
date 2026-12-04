@@ -217,8 +217,20 @@ func (h *fakeHost) calledModel(from int) bool {
 	return false
 }
 
+// Newer SDKs wrap message_start, message_end and agent_end replies as {_pigEventResult, _pigEventEdits}; older ones send the handler's result bare.
 func (r hostResponse) returnedNothing() bool {
-	return r.Error == nil && (len(r.Result) == 0 || string(r.Result) == "null")
+	if r.Error != nil {
+		return false
+	}
+	if len(r.Result) == 0 || string(r.Result) == "null" {
+		return true
+	}
+	var wrapped map[string]json.RawMessage
+	if json.Unmarshal(r.Result, &wrapped) != nil {
+		return false
+	}
+	result, ok := wrapped["_pigEventResult"]
+	return ok && len(wrapped) == 1 && string(result) == "null"
 }
 
 func requireNothingReturned(t *testing.T, response hostResponse) {
