@@ -62,7 +62,7 @@ type wireExchange struct {
 type wireHost struct {
 	*fakeHost
 	bus         map[string]string
-	hold        func(string) bool
+	hold        func(wireCallRecord) bool
 	whileHeld   func()
 	held        *wireHeldCall
 	heldIndex   int
@@ -70,6 +70,7 @@ type wireHost struct {
 	notices     []map[string]any
 	dispatches  map[string]string
 	dispatchIDs map[string]bool
+	responded   map[string]bool
 	seq         int
 	wireCalls   []wireCallRecord
 }
@@ -106,16 +107,17 @@ func streamingTurnRequest() map[string]any {
 	}}
 }
 
-func holdAnyCall(string) bool {
-	return true
+// holdOwnCall holds a call the exchanged request issued itself, never background work of an earlier request that reaches the host meanwhile.
+func holdOwnCall(call wireCallRecord) bool {
+	return call.ParentRequestID == call.ObservedDuring
 }
 
-func holdNoCall(string) bool {
+func holdNoCall(wireCallRecord) bool {
 	return false
 }
 
-func holdCodexAccountRead(method string) bool {
-	return method == "getProviderAuth" || method == "getModelAuth"
+func holdCodexAccountRead(call wireCallRecord) bool {
+	return call.Method == "getProviderAuth" || call.Method == "getModelAuth"
 }
 
 func (h *fakeHost) readWireFrame(t *testing.T) (wireFrame, error) {
@@ -149,24 +151,33 @@ func (h *wireHost) send(t *testing.T, id string, request map[string]any) {
 	h.write(t, map[string]any{"type": "request", "id": id, "request": request})
 }
 
-func (h *wireHost) exchange(t *testing.T, id string, request map[string]any, hold func(string) bool) wireExchange {
+func (h *wireHost) exchange(t *testing.T, id string, request map[string]any, hold func(wireCallRecord) bool) wireExchange {
 	t.Helper()
 	start := len(h.wireCalls)
 	h.hold = hold
+	delete(h.responded, id)
 	h.send(t, id, request)
 	for {
+		// A nested exchange run while a call was held may have read this request's response.
+		if h.responded[id] {
+			return h.exchanged(start)
+		}
 		frame, err := h.readWireFrame(t)
 		if err != nil {
 			t.Fatalf("the %s request did not return to the host within the %v cap while a host call it issued stayed unanswered: %v", id, hostFrameDeadline, err)
 		}
 		if h.serve(t, id, frame) {
-			return wireExchange{
-				Calls:                        h.wireCalls[start:],
-				Held:                         h.held,
-				HeldIndex:                    h.heldIndex - start,
-				ReturnedWhileACallStayedHeld: h.held != nil,
-			}
+			return h.exchanged(start)
 		}
+	}
+}
+
+func (h *wireHost) exchanged(start int) wireExchange {
+	return wireExchange{
+		Calls:                        h.wireCalls[start:],
+		Held:                         h.held,
+		HeldIndex:                    h.heldIndex - start,
+		ReturnedWhileACallStayedHeld: h.held != nil,
 	}
 }
 
@@ -227,6 +238,7 @@ func (h *wireHost) serve(t *testing.T, id string, frame wireFrame) bool {
 			h.answerCall(t, emitID, "events.emit")
 			return false
 		}
+		h.responded[frame.ID] = true
 		return frame.ID == id
 	}
 	if frame.Call == nil {
@@ -236,7 +248,8 @@ func (h *wireHost) serve(t *testing.T, id string, frame wireFrame) bool {
 	if len(frame.Call.Args) > 0 {
 		_ = json.Unmarshal(frame.Call.Args, &args)
 	}
-	h.wireCalls = append(h.wireCalls, wireCallRecord{Method: frame.Call.Method, ParentRequestID: frame.Call.ParentRequestID, Args: args, ObservedDuring: id})
+	call := wireCallRecord{Method: frame.Call.Method, ParentRequestID: frame.Call.ParentRequestID, Args: args, ObservedDuring: id}
+	h.wireCalls = append(h.wireCalls, call)
 	switch frame.Call.Method {
 	case "events.on":
 		h.bus[wireArgString(args, "channel")] = wireArgString(args, "handlerId")
@@ -253,7 +266,7 @@ func (h *wireHost) serve(t *testing.T, id string, frame wireFrame) bool {
 		}
 		h.write(t, map[string]any{"type": "call_result", "id": frame.ID, "call_result": map[string]any{"result": map[string]any{"ok": true, "selected": h.dialog(args)}}})
 	default:
-		if h.hold != nil && h.held == nil && h.hold(frame.Call.Method) {
+		if h.hold != nil && h.held == nil && h.hold(call) {
 			h.held = &wireHeldCall{FrameID: frame.ID, Method: frame.Call.Method}
 			h.heldIndex = len(h.wireCalls) - 1
 			if h.whileHeld != nil {
@@ -328,7 +341,9 @@ func (h *wireHost) requireOnlyCallsOf(t *testing.T, exchange wireExchange, from 
 	t.Helper()
 	checked := 0
 	for _, call := range exchange.Calls[from:] {
-		if call.ObservedDuring != want || h.dispatchIDs[call.ParentRequestID] {
+		// An emit with no parent request is the extension waking its own background work through the bus; that work's calls carry the dispatch ID.
+		wakeEmit := call.Method == "events.emit" && call.ParentRequestID == ""
+		if call.ObservedDuring != want || h.dispatchIDs[call.ParentRequestID] || wakeEmit {
 			continue
 		}
 		checked++
@@ -371,6 +386,7 @@ func startWireHostWithHostInfo(t *testing.T, hostInfo string, agentDir string) *
 		bus:         map[string]string{},
 		dispatches:  map[string]string{},
 		dispatchIDs: map[string]bool{},
+		responded:   map[string]bool{},
 	}
 	t.Cleanup(func() {
 		_ = hostSide.Close()

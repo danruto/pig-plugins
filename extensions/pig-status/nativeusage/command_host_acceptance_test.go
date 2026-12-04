@@ -16,7 +16,7 @@ func TestFastCommandReadsTheHostOnlyThroughItsOwnRequest(t *testing.T) {
 		}
 		host.release(t)
 	}
-	fast := host.exchange(t, "fast-command", fastCommandRequest(), holdAnyCall)
+	fast := host.exchange(t, "fast-command", fastCommandRequest(), holdOwnCall)
 
 	host.requireOnlyCallsOf(t, fast, fast.HeldIndex, "fast-command")
 }
