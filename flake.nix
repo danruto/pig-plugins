@@ -37,8 +37,8 @@
         let
           pkgs = import nixpkgs { inherit system; };
           sdkSource = pkgs.fetchzip {
-            url = "https://github.com/MichaelKinsy/PiG/archive/refs/tags/v0.7.0.tar.gz";
-            hash = "sha256-hMHErCIZscyYx7pNhKXvS+DCA65SZzh9xB+B/dw1L0Q=";
+            url = "https://github.com/MichaelKinsy/PiG/archive/refs/tags/v0.9.0.tar.gz";
+            hash = "sha256-7UobkB3FoyKp08yNYJI9kya+MUsb9aTP1xJA4cWXo1o=";
           };
           status = pkgs.buildNpmPackage {
             pname = "pig-status";
