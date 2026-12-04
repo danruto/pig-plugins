@@ -76,6 +76,17 @@ func TestSessionTokensSumsAssistantUsageAndSkipsEveryOtherEntry(t *testing.T) {
 			want:    Tokens{Input: 100, Output: 20, CacheRead: 30, CacheWrite: 5, Cost: 0.5},
 		},
 		{
+			name: "times only replies with a duration and output, so stalls and errors do not skew the rate",
+			entries: []string{
+				`{"type":"message","message":{"role":"assistant","durationMs":2000,"usage":{"output":100}}}`,
+				`{"type":"message","message":{"role":"assistant","durationMs":2000.5,"usage":{"output":50}}}`,
+				`{"type":"message","message":{"role":"assistant","durationMs":9000,"usage":{"output":0}}}`,
+				`{"type":"message","message":{"role":"assistant","usage":{"output":30}}}`,
+			},
+			model: "openai/gpt-4.1",
+			want:  Tokens{Output: 180, TimedOutput: 150, GenerationMs: 4000.5},
+		},
+		{
 			name:  "an unqualified model name never claims the plan",
 			model: "claude-bridge",
 			want:  Tokens{},

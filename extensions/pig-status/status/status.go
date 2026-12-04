@@ -22,6 +22,8 @@ type Tokens struct {
 	Input, Output, CacheRead, CacheWrite int
 	Cost                                 float64
 	Subscription                         bool
+	TimedOutput                          int
+	GenerationMs                         float64
 }
 
 type Display struct {
@@ -49,6 +51,8 @@ type usageSummary struct {
 	CacheWrite   int
 	Cost         float64
 	Subscription bool
+	TimedOutput  int
+	GenerationMs float64
 	Windows      []quotaWindow
 	expiresAt    time.Time
 }
@@ -101,6 +105,7 @@ func (s *State) Tokens(tokens Tokens) {
 	next.Input, next.Output = tokens.Input, tokens.Output
 	next.CacheRead, next.CacheWrite = tokens.CacheRead, tokens.CacheWrite
 	next.Cost, next.Subscription = tokens.Cost, tokens.Subscription
+	next.TimedOutput, next.GenerationMs = tokens.TimedOutput, tokens.GenerationMs
 	s.current.summary = &next
 }
 
@@ -332,6 +337,7 @@ func render(in renderInput) []string {
 		{thinking, 3},
 		{tokens, 4},
 		{cost, 5},
+		{footerSpeed(in.state.summary), 5},
 		{clean(provider), 10},
 	}
 	right = appendStatuses(right, in.theme, in.statuses)
@@ -361,6 +367,13 @@ func footerTokens(summary *usageSummary, statuses map[string]string) (string, st
 		return tokens, "plan"
 	}
 	return tokens, fmt.Sprintf("$%.3f", summary.Cost)
+}
+
+func footerSpeed(summary *usageSummary) string {
+	if summary == nil || summary.TimedOutput <= 0 || summary.GenerationMs <= 0 {
+		return ""
+	}
+	return fmt.Sprintf("%.0f tok/s", float64(summary.TimedOutput)/(summary.GenerationMs/1000))
 }
 
 func footerQuota(summary *usageSummary, now time.Time, provider string, statuses map[string]string) string {

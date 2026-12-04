@@ -37,6 +37,10 @@ func sessionTokens(entries []json.RawMessage, model string) Tokens {
 		tokens.CacheRead += used.CacheRead
 		tokens.CacheWrite += used.CacheWrite
 		tokens.Cost += used.Cost.Total
+		if message.Message.DurationMs > 0 && used.Output > 0 {
+			tokens.TimedOutput += used.Output
+			tokens.GenerationMs += message.Message.DurationMs
+		}
 	}
 	return tokens
 }
@@ -54,5 +58,6 @@ type sessionMessage struct {
 				Total float64 `json:"total"`
 			} `json:"cost"`
 		} `json:"usage"`
+		DurationMs float64 `json:"durationMs"`
 	} `json:"message"`
 }

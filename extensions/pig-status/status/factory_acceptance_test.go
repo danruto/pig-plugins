@@ -228,6 +228,16 @@ func TestTokensRendersCacheInclusiveTotalsAndLabels(t *testing.T) {
 			absent: []string{acceptCostSegment},
 		},
 		{
+			name:   "average output speed over timed replies",
+			tokens: status.Tokens{Output: 2_000, TimedOutput: 1_500, GenerationMs: 30_000},
+			want:   []string{"50 tok/s"},
+		},
+		{
+			name:   "no speed before any reply is timed",
+			tokens: status.Tokens{Output: 2_000},
+			absent: []string{"tok/s"},
+		},
+		{
 			name:   "millions formatted with an M suffix",
 			tokens: status.Tokens{Input: 2_000_000, Output: 500},
 			want:   []string{"↑2M ↓500"},
