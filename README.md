@@ -2,7 +2,7 @@
 
 Owned PiG extensions, separate from personal system configuration. This package targets PiG only.
 
-**Available:** compact `pig-status` footer with integrated usage collection and corrected OpenAI server compaction.
+**Available:** compact `pig-status` footer with integrated usage collection, a usage snapshot file for outside tools, and corrected OpenAI server compaction.
 
 ## Install from a checkout
 
@@ -47,6 +47,15 @@ Offline synthetic checks cover payload preservation, native-provider retention a
 The footer reads the collector’s existing status through PiG. It does not make a second usage query.
 
 The [native usage port](docs/designs/native-usage.md) remains staged. The package uses TypeScript for collection because the Go host bridge cannot verify OAuth account identity for Codex usage.
+
+## Usage snapshot
+
+`extensions/pig-usage-snapshot.ts` writes the current provider's usage report to `<provider>.json` so tools outside PiG can read it. pb's work-loop uses it to pause before a weekly or monthly allowance runs out.
+
+- After a turn it asks the collector for a refreshed report through the read-only `usage:query:v1` API, at most once per provider every five minutes, or one minute after a failed read.
+- The file lives in `$PIG_USAGE_SNAPSHOT_DIR`, else `usage/` in PiG's agent directory (`~/.pig/agent/usage` by default). It is written atomically, owner-only.
+- It keeps `schema` (`pig.usage-snapshot/1`), `providerId`, `capturedAt` (epoch milliseconds), and each bucket's `id`, `label`, `unit`, `used`, `remaining`, `limit`, `period`, `windowMinutes`, and `resetsAt` (epoch milliseconds). Account labels, metrics, and notes stay out.
+- A snapshot only updates while PiG runs on that provider, so readers should treat an old `capturedAt` as unknown.
 
 ## Review design docs
 

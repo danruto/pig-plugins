@@ -9,7 +9,12 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-PACKAGED_EXTENSIONS = ["bin/pig-status", "extensions/pig-status-usage.ts", "extensions/pig-openai-server-compaction.ts"]
+PACKAGED_EXTENSIONS = [
+    "bin/pig-status",
+    "extensions/pig-status-usage.ts",
+    "extensions/pig-openai-server-compaction.ts",
+    "extensions/pig-usage-snapshot.ts",
+]
 RUNTIME_DEPENDENCIES = {
     "@narumitw/pi-usage": "0.68.3",
     "@narumitw/pi-tui-kit": "0.67.0",

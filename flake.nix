@@ -87,7 +87,7 @@
               mkdir -p "$out/bin" "$out/extensions" "$out/compaction"
               install -m755 "$TMPDIR/pig-status" "$out/bin/pig-status"
               remove-references-to -t ${sdkSource} "$out/bin/pig-status"
-              cp extensions/pig-status-usage.ts extensions/pig-openai-server-compaction.ts "$out/extensions/"
+              cp extensions/pig-status-usage.ts extensions/pig-openai-server-compaction.ts extensions/pig-usage-snapshot.ts "$out/extensions/"
               cp -r node_modules "$out/"
               cp compaction/payload.ts "$out/compaction/"
               cp -r compaction/generated "$out/compaction/"

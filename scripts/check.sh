@@ -119,6 +119,7 @@ cross_build() {
 step "full" prepare-compaction node scripts/prepare-compaction.mjs
 step "full" compaction-payload node --import tsx --test test/test-compaction-payload.mjs
 step "full" compaction-integration node --import tsx --test test/test-compaction-integration.mjs
+step "full" usage-snapshot node --import tsx --test test/test-usage-snapshot.mjs
 step "full usage" usage-reference node --import tsx scripts/usage-reference.mjs --check
 step "full usage" billing-reference node --import tsx scripts/usage-billing-reference.mjs --check
 step "full usage" regional-reference node --import tsx scripts/usage-regional-reference.mjs --check

@@ -13,7 +13,11 @@ from typing import Any
 project = Path(__file__).resolve().parent.parent
 package = Path(os.environ.get("PIG_STATUS_PACKAGE", project)).resolve()
 
-NODE_EXTENSIONS = ["extensions/pig-status-usage.ts", "extensions/pig-openai-server-compaction.ts"]
+NODE_EXTENSIONS = [
+    "extensions/pig-status-usage.ts",
+    "extensions/pig-openai-server-compaction.ts",
+    "extensions/pig-usage-snapshot.ts",
+]
 SOURCE_EXTENSIONS = ["extensions/pig-status", *NODE_EXTENSIONS]
 PREBUILT_EXTENSIONS = ["bin/pig-status", *NODE_EXTENSIONS]
 OWNED_COMMANDS = {"fast", "usage"}
@@ -88,7 +92,7 @@ def check_metadata() -> None:
 
     assert not missing, f"package.json names missing paths: {missing}"
     assert manifest["overrides"]["@narumitw/pi-tui-kit"] == "0.67.0", manifest["overrides"]
-    print("Package metadata: three packaged extensions and pinned usage dependencies")
+    print("Package metadata: four packaged extensions and pinned usage dependencies")
 
 
 def check_discovery() -> None:
